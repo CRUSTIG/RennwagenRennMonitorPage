@@ -1,6 +1,12 @@
 name: Deploy static build to GitHub Pages
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - site-build-pwa.zip
+      - .github/workflows/deploy-pages.yml
   workflow_dispatch:
 
 permissions:
