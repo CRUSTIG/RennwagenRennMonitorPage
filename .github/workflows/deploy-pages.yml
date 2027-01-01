@@ -30,8 +30,27 @@ jobs:
 
       - name: Extract static site
         run: |
-          mkdir site
-          unzip -q site-build-pwa.zip -d site
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          import shutil
+
+          root = Path("site").resolve()
+          root.mkdir(parents=True, exist_ok=True)
+
+          with ZipFile("site-build-pwa.zip") as archive:
+              for entry in archive.infolist():
+                  name = entry.filename.replace(chr(92), "/")
+                  target = (root / name).resolve()
+                  if target != root and root not in target.parents:
+                      raise ValueError(f"Unsafe archive path: {entry.filename}")
+                  if entry.is_dir() or name.endswith("/"):
+                      target.mkdir(parents=True, exist_ok=True)
+                      continue
+                  target.parent.mkdir(parents=True, exist_ok=True)
+                  with archive.open(entry) as source, target.open("wb") as destination:
+                      shutil.copyfileobj(source, destination)
+          PY
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
